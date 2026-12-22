@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>五子棋</title>
+<meta name="description" content="五子棋：同一支手機兩人輪流下，或兩支手機輸入同一個房號連線對戰，不用登入。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#cfe8d5,#141c17);--ink:light-dark(#16231a,#eef3ea);--soft:light-dark(#40604a,#a9b8ab);
+--wood:light-dark(#e6b96c,#a07a40);--woodE:light-dark(#b98a3e,#5e4520);--grid:light-dark(#5a3b10,#2b1b05);
+--btn:light-dark(#16231a,#eef3ea);--btnInk:light-dark(#cfe8d5,#141c17);--ghost:light-dark(#eaf6ec,#24302a);
+--red:#ff4d3d;--line:light-dark(#2f5bff,#86a0ff);--field:light-dark(#fbfff9,#1d2621)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "LXGW WenKai TC","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+main{height:100%;display:flex;flex-direction:column;max-width:640px;margin:0 auto;
+padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:clamp(32px,9vw,44px);line-height:1.05;font-weight:700;letter-spacing:.02em}
+.sc{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--soft)}
+.sc b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--line);outline-offset:2px}
+.st{display:inline-block;width:.95em;height:.95em;border-radius:50%;vertical-align:-.12em;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.st.k{background:radial-gradient(circle at 35% 30%,#777,#0c0c0c 70%)}
+.st.w{background:radial-gradient(circle at 35% 30%,#fff,#d4d4d4 75%);border:1px solid #999}
+#vsbar{display:none;align-items:center;gap:8px;margin-top:8px}
+body.vs #vsbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+body.vs .duoonly{display:none!important}
+body:not(.vs) .vsonly{display:none!important}
+.pl{border-radius:14px;padding:6px 10px;background:var(--ghost);line-height:1.2;overflow:hidden}
+.pl.turn{outline:3px solid var(--ink)}
+.pl .nm{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl b{font-size:26px;font-variant-numeric:tabular-nums}
+#oppP{text-align:right}
+.mid{text-align:center;font-size:14px;color:var(--soft);line-height:1.2}
+.mid b{display:block;font-size:18px;color:var(--ink)}
+#msg{margin:8px 0 0;min-height:1.6em;font-size:17px;text-align:center;font-weight:700}
+#msg.soft{color:var(--soft);font-weight:400}
+#wrap{flex:1;display:grid;place-items:center;position:relative;margin:6px 0;min-height:0}
+#bd{display:block;touch-action:none;border-radius:14px;box-shadow:0 8px 0 var(--woodE),0 16px 26px rgba(0,0,0,.22)}
+#bd .gl{stroke:var(--grid);stroke-width:.045;fill:none}
+#bd .bo{stroke:var(--grid);stroke-width:.08;fill:none}
+#bd .sp{fill:var(--grid)}
+#bd .lm{fill:var(--red)}
+#bd .wl{stroke:var(--red);stroke-width:.14;stroke-linecap:round;opacity:.85}
+#bd .gh{opacity:.5}
+#bd .win{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+nav button{min-height:54px;border-radius:16px;background:var(--ghost);font-size:16px;font-weight:700;padding:0 4px;line-height:1.1}
+nav button.p{background:var(--btn);color:var(--btnInk)}
+nav button:disabled{opacity:.4;cursor:default}
+#vsp{position:fixed;inset:0;background:var(--bg);z-index:9;overflow:auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#vsp[hidden]{display:none}
+#vsp .in{max-width:520px;margin:0 auto}
+#vsp .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#vsp h2{margin:0;font-size:34px;line-height:1.05}
+#vsp p{color:var(--soft);font-size:15px;margin:6px 0 14px}
+#vsp label{display:block;font-weight:700;margin:12px 0 6px}
+#vsp input{font:inherit;font-size:20px;width:100%;min-height:52px;border-radius:14px;border:3px solid var(--ink);background:var(--field);color:var(--ink);padding:0 14px;-webkit-user-select:text;user-select:text}
+#vsp .row{display:flex;gap:8px}
+#vsp .row input{flex:1}
+#vsp .row button{flex:none;min-height:52px;padding:0 16px;border-radius:14px;background:var(--ghost);font-weight:700}
+#vsgo{margin-top:18px;min-height:56px;width:100%;border-radius:16px;background:var(--btn);color:var(--btnInk);font-size:19px;font-weight:700}
+#vsgo:disabled{opacity:.5}
+#vsmsg{min-height:1.5em;color:var(--ink)!important}
+.x{width:48px;height:48px;border-radius:50%;background:var(--ghost);font-size:20px}
+#vsp .note{border-left:4px solid var(--soft);padding-left:10px}
+.sw{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:999px;background:var(--ghost);color:var(--ink);font-size:14px;font-weight:700;line-height:1.5;text-decoration:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>五子棋</h1><a class="sw duoonly" href="index.html">換玩一筆畫迷宮 ›</a></div>
+  <div class="sc duoonly"><span class="st k"></span><b id="sK">0</b>：<b id="sW">0</b><span class="st w"></span></div>
+</header>
+<div id="vsbar">
+  <div class="pl" id="meP"><span class="nm"><span id="meC" class="st k"></span> <span id="meN">你</span></span><b id="meS">0</b></div>
+  <div class="mid">第 <span id="gN">0</span> 局<b id="cdN">房號</b></div>
+  <div class="pl" id="oppP"><span class="nm"><span id="opN">對手</span> <span id="opC" class="st w"></span></span><b id="opS">0</b></div>
+</div>
+<p id="msg"></p>
+<div id="wrap"><svg id="bd" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五子棋棋盤"></svg></div>
+<nav class="duoonly">
+  <button id="undo">悔棋</button>
+  <button id="reset">重新開始</button>
+  <button id="vsb" class="p">連線對戰</button>
+</nav>
+<nav class="vsonly">
+  <button id="resign">認輸</button>
+  <button id="again" class="p">開始</button>
+  <button id="leave">離開</button>
+</nav>
+</main>
+<div id="vsp" hidden>
+  <div class="in">
+    <div class="top"><h2>連線對戰</h2><button class="x" id="vsx" aria-label="關閉">✕</button></div>
+    <p>兩支手機打開這個網址，輸入同一個房號就能下棋。不用登入。</p>
+    <label for="vsName">你的暱稱</label>
+    <input id="vsName" maxlength="10" autocomplete="off" placeholder="例如：佳杰">
+    <label for="vsCode">房號（4 位數字）</label>
+    <div class="row"><input id="vsCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="例如：2580"><button id="vsRnd">隨機</button></div>
+    <button id="vsgo">進入房間</button>
+    <p id="vsmsg"></p>
+    <p id="vsst"></p>
+    <p class="note">旁邊有人的話，按右上角 ✕ 回去，在這支手機輪流下就好。</p>
+    <p>少數公司或學校的 Wi-Fi 會擋手機直連，連不上時改用行動網路，或換一個房號再試。</p>
+  </div>
+</div>
+<script src="peerjs.min.js"></script>
+<script>
+{
+// ===== 規則 =====
+const N=15,NN=N*N;
+const colorOf=k=>k%2===0?1:2; // 第 k 手（從 0 算）：雙數是黑棋 1，單數是白棋 2
+const DIRS=[[1,0],[0,1],[1,1],[1,-1]];
+// 剛下在 i 的那顆棋有沒有連成五顆（或更多）；有的話回傳整條線的兩端
+function lineAt(b,i){const c=b[i];if(!c)return null;const x0=i%N,y0=(i/N)|0;
+  for(const[dx,dy]of DIRS){let a=0,z=0;
+    while(true){const x=x0-(a+1)*dx,y=y0-(a+1)*dy;if(x<0||y<0||x>=N||y>=N||b[y*N+x]!==c)break;a++}
+    while(true){const x=x0+(z+1)*dx,y=y0+(z+1)*dy;if(x<0||y<0||x>=N||y>=N||b[y*N+x]!==c)break;z++}
+    if(a+z+1>=5)return{c,a:(y0-a*dy)*N+(x0-a*dx),z:(y0+z*dy)*N+(x0+z*dx)}}
+  return null}
+// 照順序把每一手放上棋盤；分出勝負之後不能再下
+function replay(mv){const b=new Uint8Array(NN);let win=null;
+  if(!Array.isArray(mv)||mv.length>NN)return{ok:false,b,win};
+  for(let k=0;k<mv.length;k++){const i=mv[k];
+    if(win||!Number.isInteger(i)||i<0||i>=NN||b[i])return{ok:false,b,win};
+    b[i]=colorOf(k);win=lineAt(b,i)}
+  return{ok:true,b,win,full:!win&&mv.length===NN}}
+window.__gomoku={N,replay,lineAt,colorOf};
+
+// ===== 畫面 =====
+const $=id=>document.getElementById(id);
+const SV='http://www.w3.org/2000/svg',bd=$('bd'),msg=$('msg'),wrap=$('wrap');
+const P=.75,VB=N-1+2*P;
+bd.setAttribute('viewBox',`${-P} ${-P} ${VB} ${VB}`);
+{let h=`<defs><radialGradient id="gk" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#7a7a7a"/><stop offset=".7" stop-color="#0d0d0d"/></radialGradient>`+
+  `<radialGradient id="gw" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".75" stop-color="#d6d6d6"/><stop offset="1" stop-color="#b8b8b8"/></radialGradient></defs>`+
+  `<rect x="${-P}" y="${-P}" width="${VB}" height="${VB}" rx=".45" fill="var(--wood)"/>`;
+  let d='';for(let i=0;i<N;i++){d+=`M0 ${i}H${N-1}M${i} 0V${N-1}`}
+  h+=`<path class="gl" d="${d}"/><rect class="bo" x="0" y="0" width="${N-1}" height="${N-1}"/>`;
+  for(const[x,y]of[[3,3],[11,3],[7,7],[3,11],[11,11]])h+=`<circle class="sp" cx="${x}" cy="${y}" r=".13"/>`;
+  h+='<g id="stones"></g>';bd.innerHTML=h}
+const gS=$('stones');
+function fit(){const s=Math.floor(Math.min(wrap.clientWidth,wrap.clientHeight));if(s>0){bd.setAttribute('width',s);bd.setAttribute('height',s)}}
+addEventListener('resize',fit);new ResizeObserver(fit).observe(wrap);
+// 把棋子、最後一手、預覽和連線畫出來
+function drawBoard(mv,pv,pvColor){const r=replay(mv),b=r.b;let h='';const wins=new Set();
+  if(r.win){const{a,z}=r.win;const ax=a%N,ay=(a/N)|0,zx=z%N,zy=(z/N)|0,n=Math.max(Math.abs(zx-ax),Math.abs(zy-ay));
+    for(let t=0;t<=n;t++)wins.add((ay+Math.sign(zy-ay)*t)*N+ax+Math.sign(zx-ax)*t)}
+  for(let i=0;i<NN;i++)if(b[i])h+=`<circle cx="${i%N}" cy="${(i/N)|0}" r=".45" fill="url(#g${b[i]===1?'k':'w'})"${b[i]===2?' stroke="#8a8a8a" stroke-width=".03"':''}${wins.has(i)?' class="win"':''}/>`;
+  if(mv.length){const l=mv[mv.length-1];h+=`<circle class="lm" cx="${l%N}" cy="${(l/N)|0}" r=".12"/>`}
+  if(r.win){const{a,z}=r.win;h+=`<line class="wl" x1="${a%N}" y1="${(a/N)|0}" x2="${z%N}" y2="${(z/N)|0}"/>`}
+  if(pv>=0&&!b[pv])h+=`<circle class="gh" cx="${pv%N}" cy="${(pv/N)|0}" r=".45" fill="url(#g${pvColor===1?'k':'w'})"/>`;
+  gS.innerHTML=h;return r}
+const stone=c=>`<span class="st ${c===1?'k':'w'}"></span>`;
+const cname=c=>c===1?'黑棋':'白棋';
+function say(html,soft){msg.innerHTML=html;msg.classList.toggle('soft',!!soft)}
+function cellAt(e){const r=bd.getBoundingClientRect();const fx=(e.clientX-r.left)/r.width*VB-P,fy=(e.clientY-r.top)/r.height*VB-P;
+  const x=Math.round(fx),y=Math.round(fy);if(x<0||y<0||x>=N||y>=N)return -1;if(Math.hypot(fx-x,fy-y)>.62)return -1;return y*N+x}
+
+// 點一下先放一顆半透明的預覽，再點同一格才真的下（避免手指點歪）
+let pv=-1,mode='duo';
+bd.addEventListener('pointerdown',e=>{e.preventDefault();const i=cellAt(e);if(i<0)return;
+  if(mode==='vs')vsTap(i);else duoTap(i)});
+
+// ===== 同一支手機兩人玩 =====
+const DKEY='gomoku-duo-v1';
+const D={mv:[],sc:[0,0,0]};
+try{const s=JSON.parse(localStorage.getItem(DKEY)||'{}');if(replay(s.mv).ok)D.mv=s.mv;if(Array.isArray(s.sc)&&s.sc.length===3)D.sc=s.sc.map(n=>Math.max(0,n|0))}catch(e){}
+const dSave=()=>{try{localStorage.setItem(DKEY,JSON.stringify({mv:D.mv,sc:D.sc}))}catch(e){}};
+function duoTap(i){const r=replay(D.mv);if(r.win||r.full||r.b[i])return;
+  if(pv!==i){pv=i;duoRender(true);return}
+  pv=-1;D.mv.push(i);const r2=replay(D.mv);if(r2.win)D.sc[r2.win.c]++;dSave();duoRender()}
+function duoRender(previewing){const c=colorOf(D.mv.length);const r=drawBoard(D.mv,pv,c);
+  $('sK').textContent=D.sc[1];$('sW').textContent=D.sc[2];
+  if(r.win)say(`${stone(r.win.c)} ${cname(r.win.c)}贏了！`);
+  else if(r.full)say('棋盤下滿了，和棋');
+  else if(previewing)say(`${stone(c)} 再點一次同一格就下在這裡`,true);
+  else say(D.mv.length?`輪到 ${stone(c)} ${cname(c)}`:`${stone(1)} 黑棋先下，點兩下同一格落子`,!D.mv.length);
+  $('undo').disabled=!D.mv.length;
+  $('reset').textContent=resetArm?'確定重來？':(r.win||r.full)?'再來一局':'重新開始';
+  $('reset').classList.toggle('p',!!(r.win||r.full));$('vsb').classList.toggle('p',!(r.win||r.full))}
+$('undo').onclick=()=>{if(!D.mv.length)return;const r=replay(D.mv);if(r.win)D.sc[r.win.c]=Math.max(0,D.sc[r.win.c]-1);D.mv.pop();pv=-1;dSave();duoRender()};
+let resetArm=false,resetT=0;
+$('reset').onclick=()=>{const r=replay(D.mv);
+  if(D.mv.length&&!r.win&&!r.full&&!resetArm){resetArm=true;clearTimeout(resetT);resetT=setTimeout(()=>{resetArm=false;duoRender()},3000);duoRender();return}
+  resetArm=false;clearTimeout(resetT);D.mv=[];pv=-1;dSave();duoRender()};
+
+// ===== 連線對戰：用 PeerJS 讓兩支手機直接連線（WebRTC），不用登入任何帳號 =====
+const VKEY='gomoku-vs-v1',PFX='gomoku-v1-';
+const tidy=(v,n)=>typeof v==='string'?v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim().slice(0,n):'';
+const RS={st:'idle',t0:0,ms:0,why:''};
+function rsShow(){const el=$('vsst');
+  el.textContent=RS.st==='ok'?`連線狀態：已連上伺服器（${(RS.ms/1000).toFixed(1)} 秒）`:RS.st==='wait'?'連線狀態：連線中…':RS.st==='idle'?'':`連線狀態：連不上（代碼 ${RS.why}）`}
+// 先試著當房主；房號已經有人用，就改當加入的人。對方斷線時會自己重新接上。
+function getRoom(code){
+  if(typeof window.Peer!=='function'){RS.st='none';RS.why='A';rsShow();return Promise.resolve(null)}
+  RS.st='wait';RS.t0=performance.now();RS.why='';rsShow();
+  return new Promise(res=>{
+    let done=false,tries=0,tmr=0,retryT=0;
+    const st={other:null,conn:null,peer:null,dead:false,mine:null,subs:[]};
+    const fin=r=>{if(done)return;done=true;RS.ms=Math.round(performance.now()-RS.t0);RS.st=r?'ok':'null';rsShow();res(r)};
+    const notify=()=>st.subs.slice().forEach(f=>{try{f()}catch(e){}});
+    const send=()=>{if(st.conn&&st.conn.open&&st.mine)try{st.conn.send({t:'s',s:st.mine})}catch(e){}};
+    const api={full:false,
+      set(s){st.mine=s;if(!tmr)tmr=setTimeout(()=>{tmr=0;send()},40)},
+      other:()=>st.other,connected:()=>!!(st.conn&&st.conn.open),
+      on(fn){st.subs.push(fn)},
+      destroy(){st.dead=true;clearTimeout(tmr);clearTimeout(retryT);try{st.peer&&st.peer.destroy()}catch(e){}}};
+    function wire(c){
+      c.on('open',()=>{if(st.dead)return;st.conn=c;api.full=false;send();notify()});
+      c.on('data',d=>{if(st.dead||!d||typeof d!=='object')return;
+        if(d.t==='s'&&d.s&&typeof d.s==='object'&&!Array.isArray(d.s)&&c===st.conn){st.other=d.s;notify()}
+        else if(d.t==='full'){api.full=true;notify()}});
+      c.on('close',()=>{if(st.conn!==c)return;st.conn=null;notify();
+        // 房主那邊斷了（例如重新整理）：等一下再自己找房間
+        if(!st.isHost&&!st.dead&&!api.full)rejoin()});
+      c.on('error',()=>{});
+    }
+    function rejoin(){clearTimeout(retryT);retryT=setTimeout(()=>{if(st.dead||(st.conn&&st.conn.open))return;try{st.peer&&st.peer.destroy()}catch(e){}tries=0;asHost()},1200)}
+    const hostId=PFX+code;
+    function asHost(){
+      const p=new Peer(hostId);st.peer=p;st.isHost=true;
+      p.on('open',()=>fin(api));
+      p.on('connection',c=>{
+        if(st.conn&&st.conn.open){c.on('open',()=>{try{c.send({t:'full'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500)});return}
+        wire(c)});
+      p.on('disconnected',()=>{if(!st.dead&&p===st.peer)try{p.reconnect()}catch(e){}});
+      p.on('error',e=>{if(st.dead||p!==st.peer)return;
+        if(e&&e.type==='unavailable-id'){try{p.destroy()}catch(_){}asGuest()}
+        else if(!done){RS.why='C:'+String(e&&e.type||'?').slice(0,20);fin(null)}});
+    }
+    function asGuest(){
+      const p=new Peer();st.peer=p;st.isHost=false;
+      p.on('open',()=>{wire(p.connect(hostId,{reliable:true}));fin(api)});
+      p.on('disconnected',()=>{if(!st.dead&&p===st.peer)try{p.reconnect()}catch(e){}});
+      p.on('error',e=>{if(st.dead||p!==st.peer)return;
+        // 房主剛離開：改由自己當房主
+        if(e&&e.type==='peer-unavailable'&&++tries<4){try{p.destroy()}catch(_){}setTimeout(()=>{if(!st.dead)asHost()},400)}
+        else if(!done){RS.why='C:'+String(e&&e.type||'?').slice(0,20);fin(null)}
+        else rejoin()});
+    }
+    asHost();
+    setTimeout(()=>{if(!done){RS.why='T';st.dead=true;try{st.peer&&st.peer.destroy()}catch(e){}fin(null)}},20000);
+  });
+}
+const withLimit=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+
+// 對戰狀態。兩邊各自保存一份，互相傳給對方；誰的局數比較新、手數比較多，就以誰的為準。
+// k：這個分頁的代號（重新整理也不變）；g：第幾局；b：這一局拿黑棋的人；mv：這一局下過的位置；q：自己認輸的那一局；w：每一局誰贏
+let myK='';try{myK=sessionStorage.getItem('gomoku-k')||''}catch(e){}
+if(!/^[a-z0-9]{8}$/.test(myK)){myK=Math.random().toString(36).slice(2,10).padEnd(8,'0');try{sessionStorage.setItem('gomoku-k',myK)}catch(e){}}
+const V={room:null,code:'',n:'',j:0,g:0,b:'',mv:[],q:0,w:{},opp:null,last:null};
+const okTok=s=>typeof s==='string'&&/^[a-z0-9]{8}$/.test(s);
+// 只收合法的資料
+function clean(o){if(!o||typeof o!=='object')return null;
+  const r={n:tidy(o.n,10)||'對手',k:o.k,j:+o.j,g:o.g,b:o.b,mv:o.mv,q:o.q,w:{}};
+  if(!okTok(r.k)||r.k===myK||!Number.isFinite(r.j))return null;
+  if(!Number.isInteger(r.g)||r.g<0||r.g>9999)return null;
+  if(r.g>0&&!okTok(r.b))return null;
+  if(!replay(r.mv).ok)return null;
+  if(!Number.isInteger(r.q)||r.q<0)r.q=0;
+  if(o.w&&typeof o.w==='object'&&!Array.isArray(o.w)){let n=0;for(const key in o.w){if(++n>500)break;const g=+key,v=o.w[key];if(Number.isInteger(g)&&g>0&&g<=9999&&(v==='d'||okTok(v)))r.w[g]=v}}
+  return r}
+const meFirst=o=>V.j<o.j||(V.j===o.j&&myK<o.k);
+function result(){const r=replay(V.mv);return{r,over:!!(r.win||r.full||V.w[V.g])}}
+// 收到對方的資料：合併成同一盤棋
+function vsSync(){if(!V.room)return;
+  const o=clean(V.room.other());V.opp=V.room.connected()?o:null;if(o)V.last=o;let ch=false;
+  if(o){
+    for(const g in o.w)if(!(g in V.w)&&(o.w[g]==='d'||o.w[g]===o.k||o.w[g]===myK)){V.w[g]=o.w[g];ch=true}
+    if(o.g>V.g&&(o.b===o.k||o.b===myK)){V.g=o.g;V.b=o.b;V.mv=o.mv.slice();pv=-1;ch=true}
+    else if(o.g===V.g&&o.g>0){
+      if(o.b!==V.b&&(o.b===o.k||o.b===myK)&&o.b<V.b){V.b=o.b;ch=true}
+      if(o.mv.length>V.mv.length&&V.mv.every((x,k)=>o.mv[k]===x)){V.mv=o.mv.slice();if(pv>=0&&V.mv.includes(pv))pv=-1;ch=true}}
+    if(V.g>0&&o.q===V.g&&!V.w[V.g]){V.w[V.g]=myK;ch=true}
+    // 分出勝負就記下來
+    const r=replay(V.mv);
+    if(V.g>0&&!V.w[V.g]&&V.b===o.b){if(r.win){V.w[V.g]=r.win.c===1?V.b:(V.b===myK?o.k:myK);ch=true}else if(r.full){V.w[V.g]='d';ch=true}}
+  }
+  if(ch)vsPush();vsRender()}
+function vsPush(){if(V.room)V.room.set({n:V.n,k:myK,j:V.j,g:V.g,b:V.b,mv:V.mv.slice(),q:V.q,w:Object.assign({},V.w)})}
+function myColor(){return V.b===myK?1:2}
+function vsTap(i){const o=V.opp;if(!o||V.g===0)return;const{r,over}=result();if(over||r.b[i])return;
+  if(colorOf(V.mv.length)!==myColor())return;
+  if(pv!==i){pv=i;vsRender(true);return}
+  pv=-1;V.mv.push(i);const r2=replay(V.mv);
+  if(r2.win)V.w[V.g]=myK;else if(r2.full)V.w[V.g]='d';
+  vsPush();vsRender()}
+function vsStart(){const o=V.opp;if(!o)return;const{over}=result();if(V.g>0&&!over)return;
+  // 第一局：先進房的人拿黑棋；之後每局交換
+  const nb=V.g===0?(meFirst(o)?myK:o.k):(V.b===myK?o.k:myK);
+  V.g++;V.b=nb;V.mv=[];pv=-1;vsPush();vsRender()}
+let resignArm=false,resignT=0;
+$('resign').onclick=()=>{const{over}=result();if(!V.opp||V.g===0||over)return;
+  if(!resignArm){resignArm=true;clearTimeout(resignT);resignT=setTimeout(()=>{resignArm=false;vsRender()},3000);vsRender();return}
+  resignArm=false;V.q=V.g;V.w[V.g]=V.opp.k;vsPush();vsRender()};
+$('again').onclick=vsStart;
+function vsRender(previewing){if(mode!=='vs')return;const o=V.opp,lo=V.last;
+  const mc=V.g?myColor():1,oc=3-mc,{r,over}=result();
+  drawBoard(V.mv,pv,mc);
+  $('meN').textContent=V.n;$('opN').textContent=lo?lo.n:'等對手';$('gN').textContent=V.g;$('cdN').textContent='房號 '+V.code;
+  $('meC').className='st '+(mc===1?'k':'w');$('opC').className='st '+(oc===1?'k':'w');
+  $('meC').style.visibility=$('opC').style.visibility=V.g?'visible':'hidden';
+  let ms=0,os=0;for(const g in V.w){if(V.w[g]===myK)ms++;else if(lo&&V.w[g]===lo.k)os++}
+  $('meS').textContent=ms;$('opS').textContent=os;
+  const myTurn=V.g>0&&!over&&colorOf(V.mv.length)===mc;
+  $('meP').classList.toggle('turn',myTurn);$('oppP').classList.toggle('turn',V.g>0&&!over&&!myTurn&&!!o);
+  const res=V.w[V.g];
+  if(V.room&&V.room.full)say('這個房間已經有兩個人了，請按「離開」換一個房號');
+  else if(!o)say(V.g?'對手斷線了，等對方回來…':`等對手用同一個房號 ${V.code} 進來`,true);
+  else if(V.g===0)say(`${esc(o.n)} 到了，誰按「開始」都可以`);
+  else if(over){const why=V.q===V.g?'你認輸了':o.q===V.g?`${esc(o.n)} 認輸了`:'';
+    say(res==='d'||r.full&&!r.win?'棋盤下滿了，和棋':res===myK?`你贏了！${why?'（'+why+'）':''}`:`${esc(o.n)} 贏了${why?'（'+why+'）':''}`)}
+  else if(previewing&&myTurn)say(`${stone(mc)} 再點一次同一格就下在這裡`,true);
+  else if(myTurn)say(`輪到你了（${stone(mc)} ${cname(mc)}）`);
+  else say(`等 ${esc(o.n)} 下棋…`,true);
+  const ag=$('again');ag.textContent=V.g===0?'開始':'再來一局';ag.disabled=!o||(V.g>0&&!over);
+  const rs=$('resign');rs.textContent=resignArm?'確定認輸？':'認輸';rs.disabled=!o||V.g===0||over}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function vsOpen(){let p={};try{p=JSON.parse(localStorage.getItem(VKEY)||'{}')||{}}catch(e){}
+  if(!$('vsName').value)$('vsName').value=tidy(p.n,10);
+  if(!$('vsCode').value)$('vsCode').value=/^\d{4}$/.test(p.c||'')?p.c:'';
+  $('vsmsg').textContent='';$('vsgo').disabled=false;$('vsp').hidden=false;rsShow()}
+$('vsb').onclick=vsOpen;$('vsx').onclick=()=>$('vsp').hidden=true;
+$('vsRnd').onclick=()=>{$('vsCode').value=String(1000+Math.floor(Math.random()*9000))};
+$('vsCode').oninput=()=>{$('vsCode').value=$('vsCode').value.replace(/\D/g,'').slice(0,4)};
+$('vsgo').onclick=async()=>{
+  const code=$('vsCode').value,name=tidy($('vsName').value,10)||'玩家';
+  if(!/^\d{4}$/.test(code)){$('vsmsg').textContent='請輸入 4 位數字的房號，或按「隨機」';return}
+  try{localStorage.setItem(VKEY,JSON.stringify({n:name,c:code}))}catch(e){}
+  $('vsgo').disabled=true;$('vsmsg').textContent='連線中…';
+  const room=await withLimit(getRoom(code),25000);
+  if(!room){$('vsgo').disabled=false;$('vsmsg').textContent=`連不上（代碼 ${RS.why||'T'}）。請確認有網路，或換一個房號再試。`;return}
+  Object.assign(V,{room,code,n:name,j:Date.now(),g:0,b:'',mv:[],q:0,w:{},opp:null,last:null});pv=-1;resignArm=false;
+  mode='vs';document.body.classList.add('vs');$('vsp').hidden=true;
+  room.on(vsSync);vsPush();vsRender()};
+$('leave').onclick=()=>{const room=V.room;V.room=null;V.opp=null;try{room&&room.destroy()}catch(e){}
+  mode='duo';pv=-1;document.body.classList.remove('vs');duoRender()};
+
+fit();duoRender();
+}
+</script>
+</body>
+</html>
